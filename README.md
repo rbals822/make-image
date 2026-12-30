@@ -1,4 +1,6 @@
-![make-image: Claude Code에 말하면 이미지가 PNG 파일로 생깁니다](docs/images/hero.png)
+![make-image: 햇빛이 파란 유리 우산을 지나 바닥에 물결무늬를 만드는 사진](docs/images/hero.jpg)
+
+*이 페이지의 사진과 아이콘은 모두 이 스킬로 만든 AI 이미지입니다. 제목과 설명 글자만 따로 얹었습니다. 프롬프트: [유리 우산](docs/source/prompts/hero.txt), [3D 우산 아이콘](docs/source/prompts/umbrella.txt), [주전자](docs/source/prompts/kettle.txt)*
 
 # make-image
 
@@ -32,23 +34,24 @@ git clone https://github.com/rbals822/make-image.git ~/.claude/skills/make-image
 
 Claude Code에 평소 말하듯 요청합니다. Claude가 무엇을 만들지 먼저 보여주고, **승인해야 생성합니다.**
 
-![사용 흐름: 요청하면 Claude가 장수, 크기, 모델, 프롬프트, 저장 위치를 보여주고 승인 뒤에 만든다](docs/images/how-to-use.png)
+![사용 흐름: 요청하면 Claude가 장수, 크기, 모델, 프롬프트, 저장 위치를 보여주고 승인 뒤에 만든다](docs/images/how-to-use.jpg)
 
-*사용 흐름을 설명하는 예시 그림입니다. 실제 답변 문구와 결과는 다를 수 있습니다.*
+*대화는 흐름을 설명하는 예시이고, 오른쪽 우산은 실제로 생성한 결과입니다. 같은 요청도 매번 다르게 나옵니다.*
 
 ### 이렇게 말해 보세요
 
 | 하고 싶은 일 | 요청 예시 |
 |---|---|
 | 배경 이미지 만들기 | "밝은 사무실 책상 배경 이미지를 가로로 하나 만들어줘. 가운데는 비워줘" |
-| 배경 없는 아이콘 만들기 | "파란 우산 아이콘을 투명 배경 PNG로 만들어줘" |
+| 배경 없는 아이콘 만들기 | "파란 우산 3D 아이콘을 투명 배경으로 만들어줘" |
 | 비슷한 스타일로 만들기 | "style.png 와 같은 스타일로 자물쇠 아이콘을 만들어줘" |
-| 배경 지우기 | "mug.png 배경만 지워줘" |
+| 배경 지우기 | "kettle.png 배경만 지워줘" |
 | 다시 만들기 | "같은 구도로 색만 초록으로 바꿔서 다시 만들어줘" |
 
 ### 원하는 결과에 가까워지려면
 
 - **무엇을, 어떤 스타일로, 어디에 쓸지** 함께 말합니다. 예: "여행 안내 배너에 쓸 우산, 단순한 벡터 스타일"
+- **재질과 빛**을 말하면 품질이 크게 달라집니다. 예: "손으로 만든 유리, 늦은 오후의 낮은 햇빛"
 - 가로나 세로 방향, 비워 둘 자리를 말합니다.
 - 글자는 넣지 말고 나중에 디자인 도구로 얹습니다. 생성된 글자는 틀리기 쉽습니다.
 
@@ -70,9 +73,9 @@ Claude Code에 평소 말하듯 요청합니다. Claude가 무엇을 만들지 �
 이미 있는 이미지의 배경만 지울 수도 있습니다. 새로 생성하지 않으므로 ChatGPT 사용 한도를 쓰지 않습니다.
 배경 제거는 PC 안에서 처리하지만, Claude가 결과를 확인하려고 이미지를 열어 볼 수 있습니다.
 
-![배경 지우기 전후: 책상 위 머그잔 그림에서 머그잔만 남긴 결과](docs/images/remove-background.png)
+![배경 지우기 전후: 주방 사진에서 파란 주전자만 남긴 결과](docs/images/remove-background.jpg)
 
-*예시용으로 그린 이미지에 이 스킬의 배경 지우기를 실제로 실행한 결과입니다.*
+*왼쪽 이미지에 이 스킬의 배경 지우기를 실제로 실행한 결과입니다.*
 
 처음 쓸 때 배경 제거 모델(약 170MB)을 한 번 내려받습니다. 배경과 색이 비슷한 부분은 함께 지워질 수 있어, 원본과 비교하는 그림도 만듭니다. 최종본은 이름이 `-trim.png` 로 끝나는 파일입니다.
 
@@ -100,7 +103,7 @@ node scripts/cli.mjs --prompt-file examples/icon.txt --size 1024x1024 --out icon
 node scripts/cli.mjs --prompt-file examples/icon.txt --size 1024x1024 --out icon.png --transparent
 
 # 기존 이미지의 배경 지우기
-node scripts/cli.mjs --cutout mug.png --out result.png
+node scripts/cli.mjs --cutout kettle.png --out result.png
 ```
 
 </details>

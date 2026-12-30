@@ -2,4 +2,4 @@
 *.png
 .env*
 .venv/
-!docs/images/*.png
+!docs/source/photos/*.png
