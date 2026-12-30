@@ -1,0 +1,58 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>README 그림 원본</title>
+<!-- 역할: README 그림 3장(소개, 사용 흐름, 배경 제거)의 원본. ?f=hero|flow|cutout 으로 한 장씩 띄워 build.sh 로 캡처한다 -->
+<style>
+:root{--ink:#10204a;--sub:#4c5a80;--blue:#1f5be8;--line:#c9d3ea;--paper:#eef2fb;--yolk:#ffc83a}
+*{box-sizing:border-box;margin:0}
+body{width:880px;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);word-break:keep-all;-webkit-font-smoothing:antialiased}
+section{display:none;width:880px;background:var(--paper);overflow:hidden;position:relative}
+.checker{background:repeating-conic-gradient(#d5dcec 0 25%,#fff 0 50%) 0 0/28px 28px}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:.92em}
+/* 소개 */
+#hero{height:400px}
+#hero .txt{position:absolute;left:52px;top:0;height:100%;width:400px;display:flex;flex-direction:column;justify-content:center}
+#hero h1{font-size:62px;font-weight:800;letter-spacing:-.045em;line-height:1}
+#hero p{margin-top:20px;font-size:23px;line-height:1.45;font-weight:600;letter-spacing:-.02em}
+#hero small{margin-top:16px;font-size:16px;line-height:1.55;color:var(--sub)}
+#hero .checker{position:absolute;right:0;top:0;width:400px;height:100%;display:grid;place-items:center}
+#hero .checker img{width:290px}
+#hero .tag{position:absolute;right:24px;bottom:22px;background:var(--ink);color:#fff;font-size:15px;padding:7px 12px;border-radius:6px}
+/* 사용 흐름 */
+#flow{height:592px;padding:36px 52px}
+.row{display:grid;grid-template-columns:128px 1fr;column-gap:24px}
+.row+.row{margin-top:22px}
+.who{font-size:16px;font-weight:700;padding-top:15px;color:var(--sub)}
+.row.me .who{color:var(--blue)}
+.msg{font-size:18px;line-height:1.55;padding:13px 20px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.row.me .msg{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;justify-self:start}
+dl{display:grid;grid-template-columns:88px 1fr;gap:5px 12px;margin-top:10px;font-size:16px}
+dt{color:var(--sub)}dd{margin:0}
+.done{display:flex;gap:20px;align-items:center}
+.done .checker{width:104px;height:104px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;flex:none;background-size:16px 16px}
+/* 배경 제거 */
+#cutout{height:480px;padding:36px 52px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.pair figure{margin:0}
+.pic{height:376px;border-radius:10px;overflow:hidden;display:grid;place-items:center;border:1px solid var(--line)}
+.pic img{display:block}
+figcaption{margin-top:14px;font-size:18px;font-weight:700}
+figcaption span{font-weight:400;color:var(--sub);margin-left:8px;font-size:16px}
+</style>
+<svg width="0" height="0" style="position:absolute"><symbol id="umb" viewBox="0 0 120 120">
+<path d="M60 14v8" stroke="#10204a" stroke-width="6" stroke-linecap="round"/><path d="M60 58v38a11 11 0 0 0 22 0" fill="none" stroke="#10204a" stroke-width="7" stroke-linecap="round"/>
+<path d="M10 66a50 46 0 0 1 100 0c-8-9-20-9-27 0-7-9-15-9-23 0-8-9-16-9-23 0-7-9-19-9-27 0Z" fill="#1f5be8"/><path d="M37 66c0-22 9-38 23-46C74 28 83 44 83 66c-7-9-15-9-23 0-8-9-16-9-23 0Z" fill="#5c8dfb"/></symbol></svg>
+<section id="hero">
+ <div class="txt"><h1>make-image</h1><p>Claude Code에 말하면<br>이미지가 PNG 파일로 생깁니다.</p><small>배경 없는 PNG 만들기와<br>기존 이미지의 배경 지우기도 됩니다.</small></div>
+ <div class="checker"><img src="mug-out-trim.png" alt=""></div><code class="tag">mug-trim.png</code>
+</section>
+<section id="flow">
+ <div class="row me"><div class="who">나</div><div class="msg">파란 우산 아이콘을 투명 배경 PNG로 만들어줘</div></div>
+ <div class="row"><div class="who">Claude</div><div class="msg">이렇게 만들까요? 승인하시면 생성합니다.
+  <dl><dt>장수</dt><dd>1장 (실패하면 1회까지 재시도)</dd><dt>크기</dt><dd>1024x1024</dd><dt>모델</dt><dd>gpt-6.1-terra</dd><dt>프롬프트</dt><dd>A flat blue umbrella icon, clean vector style…</dd><dt>저장 위치</dt><dd><code>umbrella.png</code></dd></dl></div></div>
+ <div class="row me"><div class="who">나</div><div class="msg">좋아, 만들어줘</div></div>
+ <div class="row"><div class="who">Claude</div><div class="msg done"><div class="checker"><svg width="84" height="84"><use href="#umb"/></svg></div><div>만들었습니다. 배경이 실제로 투명한지도 검사했습니다.<br><code>umbrella-trim.png</code></div></div></div>
+</section>
+<section id="cutout"><div class="pair">
+ <figure><div class="pic"><img src="mug.png" alt="" width="376" height="376" style="width:100%;height:100%;object-fit:cover;object-position:50% 70%"></div><figcaption>원본<span>배경이 있는 이미지</span></figcaption></figure>
+ <figure><div class="pic checker"><img src="mug-out-trim.png" alt="" style="height:290px"></div><figcaption>결과<span>배경을 지우고 여백을 자른 PNG</span></figcaption></figure>
+</div></section>
+<script>document.getElementById(new URLSearchParams(location.search).get('f')||'hero').style.display='block'</script></html>
