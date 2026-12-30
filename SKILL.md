@@ -1,7 +1,7 @@
 ---
 name: make-image
 description: >-
-  어느 레포에서든 AI 이미지를 실제로 생성해 PNG 파일로 저장한다 — 로컬 gti(god-tibo-imagen) CLI 를
+  어느 레포에서든 AI 이미지를 실제로 생성해 PNG 파일로 저장한다 — 함께 담긴 gti(god-tibo-imagen)를
   감싼 스크립트로 프롬프트·크기·참조 이미지를 넘겨 한 장씩 만들고, PNG 검증·C2PA 메타 제거·
   (선택) 투명 배경 알파 실측·트리밍·rembg 배경 제거 폴백까지 한다. "이미지 만들어줘", "이미지 생성해줘",
   "배경 이미지 하나 뽑아줘", "아이콘/일러스트/썸네일 PNG 만들어", "투명 배경 오브젝트 이미지",
@@ -13,7 +13,7 @@ description: >-
 
 # make-image
 
-로컬 `gti` CLI 로 이미지를 한 장씩 생성한다. 스크립트는 `~/.claude/skills/make-image/scripts/` 에 있고
+함께 담긴 `gti`(`vendor/god-tibo-imagen`, 0.3.1 고정)로 이미지를 한 장씩 생성한다. 스크립트는 `~/.claude/skills/make-image/scripts/` 에 있고
 npm 의존이 없다(Node 내장 모듈만).
 처음 쓰는 사람은 같은 폴더 `README.md` 의 「설치」를 먼저 따른다.
 
@@ -32,10 +32,9 @@ npm 의존이 없다(Node 내장 모듈만).
 
 | 무엇 | 확인 | 없으면 |
 |---|---|---|
-| `gti` CLI (0.3.1) | `gti --version` | 멈추고 사용자에게 `npm install -g god-tibo-imagen@0.3.1` 안내. PATH 밖이면 `GTI_BIN=<경로>` |
-| gti 인증 (본인 Codex 로그인) | `--dry-run` 이 성공하는지(로그인 유무만 본다. 모델 사용 가능 여부는 실제 생성에서만 드러난다) | 사용자에게 `codex login` 요청 — 인증 파일을 직접 읽거나 고치지 않는다 |
+| 전체 준비 상태 | `node $S/setup.mjs --check` | `node $S/setup.mjs` 를 실행한다(파이썬 도구 설치와 로그인까지 한 번에). `gti` 는 이 스킬에 들어 있어 따로 설치하지 않는다 |
+| ChatGPT 로그인 | 위 점검표 | `node $S/setup.mjs --login`. 브라우저에서 사용자가 직접 로그인한다. 인증 파일을 직접 읽거나 고치지 않는다 |
 | Node ≥ 20 (gti 요구) | `node --version` | 멈추고 보고 |
-| Pillow·rembg (투명 배경 때만) | `node $S/setup.mjs --check` | 사용자에게 알리고 `node $S/setup.mjs` 실행 (스킬 폴더 `.venv` 에만 설치) |
 
 ## 1장 생성 — `cli.mjs`
 
@@ -50,7 +49,7 @@ node $S/cli.mjs --prompt-file <prompt.txt> --size 1024x1024 --out <out.png> [--i
 
 - `--size`: `auto` `1024x1024` `1536x1024` `1024x1536` `2048x2048` `2048x1152` `3840x2160` `2160x3840` 만. 요청한 크기와 비율은 보장되지 않는다(1024x1024 요청이 1254x1254 나 1536x1024 로 나온 적이 있다). 구도는 프롬프트에 비율을 적고, 결과 크기를 실측한다
 - `--image`: 참조 이미지(반복 가능). 캐릭터·스타일 고정용. OpenAI 로 전송되므로 고객 개인정보가 보이는 이미지는 넣지 않는다
-- `--model`: 기본 `gpt-6.1-terra` (`GTI_MODEL` 로 변경). `gpt-6-sol`·`gpt-6.1-sol` 은 2026-11-09 부터 생성 단계에서 실패한다. 계정이 받는 모델이 예고 없이 바뀐다 — gti 자체 기본값 `gpt-5.4` 에 이어 `gpt-5.5` 도 2026-10-19 부터 400 으로 거부된다. 400 이면 `gti ... --debug --debug-dir <dir>` 의 `response.json` 본문으로 모델 미지원인지 확인한다
+- `--model`: 기본 `gpt-6.1-terra` (`GTI_MODEL` 로 변경). `gpt-6-sol`·`gpt-6.1-sol` 은 2026-11-09 부터 생성 단계에서 실패한다. 계정이 받는 모델이 예고 없이 바뀐다 — gti 자체 기본값 `gpt-5.4` 에 이어 `gpt-5.5` 도 2026-10-19 부터 400 으로 거부된다. 400 이면 `node $S/../vendor/god-tibo-imagen/src/cli/generate.js ... --debug --debug-dir <dir>` 의 `response.json` 본문으로 모델 미지원인지 확인한다
 - 종료 코드: `0` 성공 / `5` 생성 실패(stderr 에 한국어 원인 분류) / `6` 투명 처리 실패 / `2` 인자 오류나 준비 안 됨
 - stdout 은 한 줄 `<label> savedPath=<경로> httpStatus=<n>`. stderr 를 `2>&1` 로 합치지 않는다
 - 제한 시간 10분, 자동 재시도 없음. 저장 직후 C2PA 등 메타 청크를 제거한다(픽셀 불변)
@@ -101,7 +100,7 @@ const info = await generate({ prompt, size: '1024x1536', references: [], output:
 |---|---|
 | 생성 이미지 없음 | sol 계열 모델이면 `gpt-6.1-terra` 로, 이미 terra 면 `gpt-6-astra` 로 바꿔 1회 대조 (승인된 재시도 상한 안에서) |
 | 모델 미지원 / HTTP 400 | `--model` 값 확인. 바꿔서 재시도하려면 사용자에게 알린다 |
-| 인증·접근 거부 | 멈추고 Codex 재로그인 요청 |
-| 호출 한도(429) | 계정의 이미지 생성 한도 소진일 수 있다. 바로 재시도하지 않고 `gti ... --debug --debug-dir <dir>` 의 `response.json` 에서 `resets_in_seconds` 를 확인해 보고 |
+| 인증·접근 거부 | 멈추고 `node $S/setup.mjs --login` 으로 재로그인 요청 |
+| 호출 한도(429) | 계정의 이미지 생성 한도 소진일 수 있다. 바로 재시도하지 않고 `node $S/../vendor/god-tibo-imagen/src/cli/generate.js ... --debug --debug-dir <dir>` 의 `response.json` 에서 `resets_in_seconds` 를 확인해 보고 |
 | 네트워크 | 1회 재시도 후 보고 |
 | 원인 미상 | 인증 문제로 단정하지 않는다. stderr 요지를 그대로 보고 |

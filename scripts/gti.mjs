@@ -1,19 +1,20 @@
 /*
 Role: god-tibo-imagen(gti) CLI 래퍼 — 인자 조립, 실패 분류, 단일 이미지 생성 실행
 Key Features: 모델 명시(gpt-5.4 기본값 거부 우회), PNG·알파 헤더 검증, 실패 원인 한국어 분류, 생성 직후 C2PA·메타 청크 제거
-Dependencies: 전역 설치된 gti 0.3.1 (GTI_BIN, 아니면 PATH. 실행 대상 결정은 resolve-gti.mjs), ./png-meta.mjs. 인증은 gti 자체가 처리한다 — 이 스킬은 인증 파일을 읽지 않는다
+Dependencies: 함께 담긴 gti 0.3.1 (vendor/god-tibo-imagen, GTI_BIN 으로 교체 가능), ./png-meta.mjs. 인증은 gti 자체가 처리한다 — 이 스킬은 인증 파일을 읽지 않는다
 Notes: gti CLI 는 HTTP 400 응답 본문을 stderr 에 쓰지 않는다. 투명 배경은 API background 파라미터(GTI_BACKGROUND)가 아니라 프롬프트 문장으로 요구한다 — 파라미터는 gpt-5.5 에서 400, 프롬프트 경로는 열려 있다 (2026-09-09 A/B 실측). 이 파일을 호출하면 비용이 나간다 — 사용자 승인 뒤에서만 부른다.
 */
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { stripPngMetadataFile } from './png-meta.mjs';
-import { resolveGti } from './resolve-gti.mjs';
+import { fileURLToPath } from 'node:url';
 
-// Windows 의 npm 전역 설치는 gti.cmd 래퍼라 spawn(shell:false) 로 부를 수 없고(ENOENT), shell:true 는 긴 프롬프트의 따옴표를 깬다.
-// 그래서 래퍼가 부르는 JS 를 node 로 직접 띄운다. Mac·Linux 는 PATH 의 gti 그대로다
+// 함께 담긴 gti 를 node 로 직접 띄운다. 따로 설치한 gti 의 버전이나 수정에 영향받지 않고, Windows 의 .cmd 래퍼 문제도 없다.
+// 다른 gti 를 시험할 때만 GTI_BIN 으로 바꾼다
+const bundledGti = fileURLToPath(new URL('../vendor/god-tibo-imagen/src/cli/generate.js', import.meta.url));
 export function gtiCommand(args) {
-  const [cmd, pre] = resolveGti();
-  return [cmd, [...pre, ...args]];
+  const bin = process.env.GTI_BIN || bundledGti;
+  return /\.[cm]?js$/i.test(bin) ? [process.execPath, [bin, ...args]] : [bin, args];
 }
 
 // gti 0.3.1 기본 모델 gpt-5.4 는 ChatGPT 계정 Codex 에서 HTTP 400 (model not supported). gpt-5.5 는 2026-09-09 실측 성공했으나
@@ -38,7 +39,7 @@ export function failureMessage(stderr, code) {
   const status = stderr.match(/(?:HTTP|status(?: code)?)\s*[:=]?\s*(4\d\d|5\d\d)/i)?.[1];
   let reason = '원인을 확인하지 못했습니다. 인증 문제로 단정하지 않습니다.';
   if (/model[^\n]*(?:not supported|unsupported|not found|does not exist)|(?:unsupported|not supported)[^\n]*model/i.test(stderr)) reason = '요청한 모델을 백엔드가 지원하지 않습니다.';
-  else if (/\b(?:401|403)\b|unauthorized|authentication failed|token[^\n]*(?:expired|invalid)/i.test(stderr)) reason = 'GTI 백엔드가 인증 또는 접근을 거부했습니다.';
+  else if (/\b(?:401|403)\b|unauthorized|authentication failed|token[^\n]*(?:expired|invalid)/i.test(stderr)) reason = 'GTI 백엔드가 인증 또는 접근을 거부했습니다. 로그인이 만료됐을 수 있으니 node scripts/setup.mjs --login 으로 다시 로그인하세요.';
   else if (/\b429\b|rate.limit/i.test(stderr)) reason = 'GTI 호출 한도에 도달했습니다.';
   else if (/fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|network/i.test(stderr)) reason = 'GTI 백엔드 네트워크 연결에 실패했습니다.';
   else if (/no image|image[^\n]*(?:not found|not generated)|without[^\n]*image/i.test(stderr)) reason = `백엔드 응답에 생성 이미지가 없습니다. 모델(GTI_MODEL, 현재 ${defaultModel})이 이미지 생성을 거부했을 수 있습니다.`;
@@ -76,7 +77,7 @@ export async function generate(input, { timeoutMs = 600_000 } = {}) {
     child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-16000); });
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
-    child.once('error', error => { clearTimeout(timer); reject(new Error(error.code === 'ENOENT' ? 'GTI 실행 파일을 찾지 못했습니다. GTI_BIN 설정을 확인하세요.' : 'GTI를 실행하지 못했습니다.')); });
+    child.once('error', error => { clearTimeout(timer); reject(new Error(error.code === 'ENOENT' ? 'GTI 실행 파일을 찾지 못했습니다. GTI_BIN 을 지정했다면 경로를 확인하세요.' : 'GTI를 실행하지 못했습니다.')); });
     child.once('close', code => {
       clearTimeout(timer);
       if (timedOut) reject(new Error(`생성 제한 시간 ${Math.round(timeoutMs / 60000)}분을 초과했습니다. 자동 재시도하지 않았습니다.`));

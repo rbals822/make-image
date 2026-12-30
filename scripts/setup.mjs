@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /*
-Role: 투명 배경 PNG 에 필요한 파이썬 도구(Pillow·rembg)를 스킬 폴더의 .venv 에 설치하고, 전체 준비 상태를 점검한다
-Key Features: 파이썬 후보 중 설치가 되는 것을 골라 .venv 생성, requirements.txt 설치, gti·Pillow·rembg 점검표 출력, --check 는 점검만
-Dependencies: Python 3.9 이상, 인터넷(PyPI). python.mjs, gti.mjs
+Role: 스킬을 쓰는 데 필요한 것을 한 번에 준비한다. 파이썬 도구(Pillow·rembg)를 .venv 에 설치하고 ChatGPT 로그인을 거친 뒤 점검표를 찍는다
+Key Features: 파이썬 후보 중 설치가 되는 것을 골라 .venv 생성, requirements.txt 설치, 로그인이 없거나 만료됐으면 npx 로 로그인, --check 는 점검만, --login 은 로그인만
+Dependencies: Python 3.9 이상, 인터넷(PyPI, npm). python.mjs, gti.mjs
 Notes: 시스템 파이썬에 직접 설치하지 않는다. Homebrew 파이썬은 전역 pip 설치를 막고, 다른 작업의 패키지 버전과 섞이기 때문이다.
        이미지 생성은 하지 않는다. rembg 모델 파일(약 170MB)은 첫 배경 제거 때 내려받는다
 */
@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { gtiCommand } from './gti.mjs';
-import { resolvePython, skillRoot, venvPython } from './python.mjs';
+import { forgetPython, resolvePython, skillRoot, venvPython } from './python.mjs';
 
 const venvDir = join(skillRoot, '.venv');
 const run = (cmd, args, stdio = 'inherit') => spawnSync(cmd, args, { stdio });
@@ -33,14 +33,36 @@ function install() {
   return false;
 }
 
-if (!process.argv.includes('--check') && !install()) console.error('파이썬 도구 설치에 실패했습니다. Python 3.12 를 설치한 뒤 다시 실행하세요.');
+// 요청 모양만 만들어 보는 dry-run 으로 로그인을 판정한다. 토큰 값은 읽지도 찍지도 않고, 네트워크 요청도 없다
+function loginState() {
+  const [cmd, args] = gtiCommand(['--provider', 'private-codex', '--prompt', 'login check', '--dry-run']);
+  const r = spawnSync(cmd, args, { encoding: 'utf8' });
+  if (r.status !== 0) return 'none';
+  return /access token appears expired/.test(r.stdout + r.stderr) ? 'expired' : 'ok';
+}
+
+// Codex CLI 를 전역 설치하지 않고 npx 로 로그인만 한다. Windows 의 npx 는 .cmd 라 셸이 필요하고, 명령이 고정 문자열이라 안전하다
+const LOGIN = 'npx -y @openai/codex login';
+function login() {
+  console.log('브라우저가 열리면 본인 ChatGPT 계정으로 로그인하세요.');
+  spawnSync(LOGIN, { shell: true, stdio: 'inherit' });
+}
+
+const flags = process.argv.slice(2);
+const only = flags.includes('--check') || flags.includes('--login');
+if (!only && !(resolvePython('PIL') && resolvePython('rembg'))) {
+  if (!install()) console.error('파이썬 도구 설치에 실패했습니다. Python 3.12 를 설치한 뒤 다시 실행하세요.');
+  forgetPython();
+}
+if (flags.includes('--login') || (!only && loginState() !== 'ok')) login();
 
 const [gti, gtiArgs] = gtiCommand(['--version']);
+const state = loginState();
 const checks = [
-  ['gti (이미지 생성)', run(gti, gtiArgs, 'ignore').status === 0, 'npm install -g god-tibo-imagen@0.3.1'],
-  ['Pillow (투명 검사)', resolvePython('PIL') !== null, 'node scripts/setup.mjs'],
-  ['rembg (배경 제거)', resolvePython('rembg') !== null, 'node scripts/setup.mjs'],
+  ['이미지 생성 도구 gti', run(gti, gtiArgs, 'ignore').status === 0, '저장소를 다시 받으세요'],
+  [`ChatGPT 로그인${state === 'expired' ? ' (만료됨)' : ''}`, state === 'ok', 'node scripts/setup.mjs --login'],
+  ['투명 검사 도구 Pillow', resolvePython('PIL') !== null, 'node scripts/setup.mjs'],
+  ['배경 제거 도구 rembg', resolvePython('rembg') !== null, 'node scripts/setup.mjs'],
 ];
 for (const [name, ok, fix] of checks) console.log(ok ? `✅ ${name}` : `❌ ${name} → ${fix}`);
-console.log('Codex 로그인은 README 의 --dry-run 명령으로 확인합니다.');
 process.exit(checks.every(c => c[1]) ? 0 : 1);

@@ -32,6 +32,9 @@ export function resolvePython(module) {
   return found;
 }
 
+// 설치 직후 다시 찾게 한다. 설치 전에 '없음'으로 기억한 결과를 버린다
+export function forgetPython() { cache.clear(); }
+
 // spawn 에 바로 넘길 [cmd, args] — 실행기가 없으면 한국어 에러
 export function pythonCommand(module, args) {
   const runner = resolvePython(module);

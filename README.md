@@ -5,39 +5,18 @@ Claude Code 에서 "이미지 만들어줘"라고 하면 AI 이미지를 실제 
 
 ## 설치
 
-1. Node 20 이상을 준비합니다. (`node --version` 으로 확인)
-2. 이미지 생성 도구 [god-tibo-imagen](https://github.com/NomaDamas/god-tibo-imagen)(`gti`)과 Codex CLI 를 설치합니다.
+[Node](https://nodejs.org) 20 이상과 [Python](https://www.python.org/downloads/) 3.9 이상이 있는 상태에서 아래 한 줄을 실행합니다. (Windows 는 Git Bash)
 
-   ```bash
-   npm install -g god-tibo-imagen@0.3.1 @openai/codex
-   ```
+```bash
+git clone https://github.com/rbals822/make-image.git ~/.claude/skills/make-image && node ~/.claude/skills/make-image/scripts/setup.mjs
+```
 
-   이 스킬은 `gti` 0.3.1 에서만 확인했습니다.
-3. 본인 ChatGPT 계정으로 로그인합니다.
+이미지 생성 도구 `gti` 는 이 저장소에 들어 있어 따로 설치하지 않습니다. 이 명령이 배경 제거 도구 설치와 ChatGPT 로그인까지 진행합니다.
+브라우저가 열리면 본인 ChatGPT 계정으로 로그인하세요. 마지막에 항목이 모두 ✅ 면 끝입니다. Claude Code 를 새로 열면 스킬이 잡힙니다.
 
-   ```bash
-   codex login
-   ```
-4. 스킬을 받습니다. (Windows 는 Git Bash 에서 실행합니다)
-
-   ```bash
-   git clone https://github.com/rbals822/make-image.git ~/.claude/skills/make-image
-   ```
-5. 투명 배경용 도구를 설치합니다. **`gti` 만으로는 배경 없는 PNG 가 보장되지 않아서 필요합니다.** Python 3.9 이상이 있어야 하고, 스킬 폴더 안에만 설치됩니다.
-
-   ```bash
-   node ~/.claude/skills/make-image/scripts/setup.mjs
-   ```
-
-   항목이 모두 ✅ 면 됩니다. 배경 제거 모델(약 170MB)은 처음 쓸 때 한 번 내려받습니다.
-6. 로그인까지 확인합니다. 이미지를 만들지 않고 보낼 요청만 출력합니다.
-
-   ```bash
-   cd ~/.claude/skills/make-image
-   node scripts/cli.mjs --prompt-file examples/icon.txt --size 1024x1024 --out icon.png --dry-run
-   ```
-
-Claude Code 를 새로 열면 스킬이 잡힙니다. 업데이트는 `git -C ~/.claude/skills/make-image pull` 입니다.
+- 배경 제거 모델(약 170MB)은 처음 쓸 때 한 번 내려받습니다.
+- 로그인이 만료되면: `node ~/.claude/skills/make-image/scripts/setup.mjs --login`
+- 스킬 업데이트: `git -C ~/.claude/skills/make-image pull`
 
 ## 사용
 
@@ -69,4 +48,4 @@ Claude Code 에 평소 말로 요청합니다.
 
 ## 라이선스
 
-MIT
+MIT. 이미지 생성 도구 [god-tibo-imagen](https://github.com/NomaDamas/god-tibo-imagen) 0.3.1(MIT)을 수정 없이 `vendor/` 에 포함합니다.

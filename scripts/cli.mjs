@@ -4,7 +4,7 @@ Role: 이미지 생성 전송(gti.mjs)의 셸 진입점 — 어느 레포에서�
 Key Features: 프롬프트 파일 읽기(끝 개행 제거), 종료 코드 0 + PNG 시그니처 판정, stdout 한 줄(`<label> savedPath=… httpStatus=…`),
   실패 사유 한국어 분류를 stderr 로, --dry-run 은 gti 의 요청 형태 출력을 그대로 통과(네트워크 요청 없음)
   --transparent 는 투명 지시문 추가 → 생성 → 알파 검사 → 필요하면 rembg 까지 한 번에, --cutout 은 이미 있는 이미지의 배경만 제거(생성 없음)
-Dependencies: gti.mjs, transparent.mjs, gti 바이너리(PATH 또는 GTI_BIN)
+Dependencies: gti.mjs, transparent.mjs, 함께 담긴 gti
 Notes: 사용법 node ~/.claude/skills/make-image/scripts/cli.mjs --prompt-file <path> --size <WxH> --out <png> [--image <path>]... [--model <id>] [--label <NN>] [--transparent] [--dry-run]
        또는 cli.mjs --cutout <image> --out <png>
        종료 코드 0 성공 / 5 생성 실패 / 6 이미지는 있으나 투명 배경 실패 / 2 인자 오류. ⚠️ --dry-run 없이 부르면 비용이 나간다 — 사용자 승인 뒤에서만.
@@ -67,8 +67,8 @@ if (args.dryRun) {
   // gti 의 요청 형태 JSON 을 그대로 흘린다 — 이관 전후 실제 요청 비교용. 인증 파일은 gti 가 읽는다(값은 가려서 찍는다)
   const [cmd, argv] = gtiCommand([...generationArgs(input), '--dry-run']);
   const r = spawnSync(cmd, argv, { stdio: ['ignore', 'inherit', 'inherit'] });
-  // inherit 라 실행 파일이 없으면 아무것도 안 찍힌다. 처음 쓰는 사람이 설치 문제임을 알 수 있게 알린다
-  if (r.error) console.error(`gti 를 실행하지 못했습니다(${r.error.code}). 설치: npm install -g god-tibo-imagen@0.3.1, PATH 밖이면 GTI_BIN 지정`);
+  if (r.error) console.error(`gti 를 실행하지 못했습니다(${r.error.code}). GTI_BIN 을 지정했다면 경로를 확인하세요.`);
+  else if (r.status !== 0) console.error('로그인 정보를 읽지 못했다면 node scripts/setup.mjs --login 을 실행하세요.');
   process.exit(r.status === 0 ? 0 : 5);
 }
 
